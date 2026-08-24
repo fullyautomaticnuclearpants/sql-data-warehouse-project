@@ -35,6 +35,8 @@ create schema gold;
 --create crm table. note in SQL SERVER you would use NVARCHAR(50). this info comes from the csv files included as course resources
 ==================
 
+IF OBJECT_ID ('bronze.crm_cust_info', 'U') IS NOT NULL
+  DROP TABLE bronze.crm_cust_info;
 CREATE TABLE bronze.crm_cust_info (
 cst_id INT, 
 cst_key VARCHAR(50), 
@@ -48,7 +50,8 @@ cst_create_date DATE
 ==================
 --create product info table
 ==================
-
+IF OBJECT_ID ('bronze.crm_prod_info', 'U') IS NOT NULL
+  DROP TABLE bronze.crm_prod_info;
 create table bronze.crm_prod_info (
 prd_id INT,
 prd_key VARCHAR(50),
@@ -62,8 +65,9 @@ prd_end_dt DATE
 ==================
 --sales details
 ==================
-
-create table bronze.sales_details (
+IF OBJECT_ID ('bronze.crm_sales_details', 'U') IS NOT NULL
+  DROP TABLE bronze.crm_sales_details;
+create table bronze.crm_sales_details (
 sls_ord_num INT,
 sls_prd_key VARCHAR(50),
 sls_cust_id INT,
@@ -78,7 +82,9 @@ sls_price INT
 ================
 --cust az 12
 ================
-create table bronze.cust_az12 (
+IF OBJECT_ID ('bronze.erp_cust_az12', 'U') IS NOT NULL
+  DROP TABLE bronze.erp_cust_az12;
+create table bronze.erp_cust_az12 (
 CID VARCHAR(50),
 BDATE DATE, 
 GEN VARCHAR(10) 
@@ -87,7 +93,9 @@ GEN VARCHAR(10)
 ================
 --loc a101
 ================
-create table bronze.loc_a101 (
+IF OBJECT_ID ('bronze.erp_loc_a101', 'U') IS NOT NULL
+  DROP TABLE bronze.erp_loc_a101;
+create table bronze.erp_loc_a101 (
 CID VARCHAR(50),
 CNTRY VARCHAR(50)
 );
@@ -95,7 +103,9 @@ CNTRY VARCHAR(50)
 ================
 --px cat g1v2
 ================
-create table bronze.px_cat_g1v2 (
+IF OBJECT_ID ('bronze.erp_px_cat_g1v2', 'U') IS NOT NULL
+  DROP TABLE bronze.erp_px_cat_g1v2;
+create table bronze.erp_px_cat_g1v2 (
 ID VARCHAR(50),
 CAT VARCHAR(50),
 SUBCAT VARCHAR(50),
