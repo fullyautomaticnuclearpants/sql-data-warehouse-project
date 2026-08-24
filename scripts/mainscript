@@ -1,0 +1,103 @@
+--scripts for my datawarehouse project.
+
+==================
+--create db
+==================
+create database dataWarehouse;
+
+==================
+--switch to new db (sql server only; in postgresql i use the GUI within tableplus)
+==================
+\c datawarehouse;
+
+==================
+--create layer schema. in postgresql you must execute these individually, but in sql server you can separate them with GO and run them all at once:
+==================
+--SQL SERVER
+==================
+create schema bronze;
+GO
+create schema silver;
+GO
+create schema gold;
+GO
+
+==================
+--POSTGRESQL
+==================
+create schema bronze;
+
+create schema silver; 
+
+create schema gold;
+
+==================
+--create crm table. note in SQL SERVER you would use NVARCHAR(50). this info comes from the csv files included as course resources
+==================
+
+CREATE TABLE bronze.crm_cust_info (
+cst_id INT, 
+cst_key VARCHAR(50), 
+cst_firstname VARCHAR(50),
+cst_lastname VARCHAR(50),
+cst_marital_status VARCHAR(50),
+cst_gndr VARCHAR(50),
+cst_create_date DATE 
+);
+
+==================
+--create product info table
+==================
+
+create table bronze.crm_prod_info (
+prd_id INT,
+prd_key VARCHAR(50),
+prd_nm VARCHAR(50),
+prd_cost VARCHAR(50),
+prd_line VARCHAR(50),
+prd_start_dt DATE,
+prd_end_dt DATE 
+);
+
+==================
+--sales details
+==================
+
+create table bronze.sales_details (
+sls_ord_num INT,
+sls_prd_key VARCHAR(50),
+sls_cust_id INT,
+sls_order_dt DATE, 
+sls_ship_dt DATE,
+sls_due_dt DATE,
+sls_sales INT,  
+sls_quantity INT,
+sls_price INT 
+);
+
+================
+--cust az 12
+================
+create table bronze.cust_az12 (
+CID VARCHAR(50),
+BDATE DATE, 
+GEN VARCHAR(10) 
+);
+
+================
+--loc a101
+================
+create table bronze.loc_a101 (
+CID VARCHAR(50),
+CNTRY VARCHAR(50)
+);
+
+================
+--px cat g1v2
+================
+create table bronze.px_cat_g1v2 (
+ID VARCHAR(50),
+CAT VARCHAR(50),
+SUBCAT VARCHAR(50),
+MAINTENANCE VARCHAR(50)
+);
