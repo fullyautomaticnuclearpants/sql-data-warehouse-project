@@ -1,4 +1,4 @@
---scripts for my datawarehouse project.
+--scripts for my datawarehouse project. NOTE: I'm learning in POSTGERSQL but the course I'm taking is in SQL SERVER. Queries given below should work in either unless specified (but I'm not a DBA and this is not DBA advice :P )
 
 ==================
 --create db
@@ -111,3 +111,48 @@ CAT VARCHAR(50),
 SUBCAT VARCHAR(50),
 MAINTENANCE VARCHAR(50)
 );
+
+================
+--import csv (SQL Server method)
+================
+
+bulk insert bronze.crm_cust_info
+from --type out full filepath here
+WITH (
+	FIRSTROW = 2,
+	FIELDTERMINATOR = ',',
+	TABLOCK 
+);
+
+=================
+--various POSTGRESQL methods!
+=================
+
+1:  COPY method
+
+Use this if the file sits directly on the database server filesystem. It runs with superuser permissions and is incredibly fast [1].
+
+--sql
+COPY target_table (column1, column2, column3)
+FROM '/absolute/path/to/your/file.csv'
+WITH (FORMAT CSV, HEADER true, DELIMITER ',');
+
+PLZ NOTE: Requires database superuser privileges [1]. The Postgres server must have direct physical access 
+
+2:  \copy method
+
+Since I an using a Mac to look up filepaths, my file is sitting on my local machine. If your database is hosted in the cloud (like AWS RDS) or you are not a database superuser, use \copy instead.
+
+--sql
+\copy target_table FROM '/Users/username/Documents/file.csv' WITH (FORMAT CSV, HEADER true);
+
+
+PLZ NOTE: This is a psql command-line utility function, meaning it will not work if you paste it directly into TablePlus.
+
+3: UI method in TablePlus
+
+In TablePlus, you don't actually need to type out the raw SQL copy commands. You can use their built-in graphical import tool:
+1. Open your database in TablePlus.
+2. Right-click the destination table in the left sidebar (or right-click anywhere in the left panel if creating a new table).
+3. Select Import -> From CSV...
+4. Choose the file path from your Mac, map your CSV columns to your table fields, and click Import.
