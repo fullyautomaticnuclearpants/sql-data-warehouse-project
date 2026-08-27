@@ -156,3 +156,141 @@ In TablePlus, you don't actually need to type out the raw SQL copy commands. You
 2. Right-click the destination table in the left sidebar (or right-click anywhere in the left panel if creating a new table).
 3. Select Import -> From CSV...
 4. Choose the file path from your Mac, map your CSV columns to your table fields, and click Import.
+
+
+================
+--TRUNCATE!
+================
+
+-you want to include TRUNCATE if your source table changes and needs to be reloaded; this way you exclude dupes. for example:
+
+TRUNCATE TABLE bronze.crm_cust_info; 
+BULK INSERT bronze.crm_cust_info
+FROM <<filepath>>
+WITH (
+	FIRSTROW = 2,
+	FIELDTERMINATOR = ',',
+	TABLOCK
+);
+
+================
+--stored procedure
+================
+
+since we may want to call the above numerous times in a week or however often, might as well make a stored procedure to make it easy:
+
+CREATE OR ALTER PROCEDURE bronze.load_bronze AS
+BEGIN
+	TRUNCATE TABLE bronze.crm_cust_info; 
+	BULK INSERT bronze.crm_cust_info
+	FROM <<filepath>>
+	WITH (
+		FIRSTROW = 2,
+		FIELDTERMINATOR = ',',
+		TABLOCK
+	);
+
+	TRUNCATE TABLE bronze.crm_prod_info; 
+		BULK INSERT bronze.crm_prod_info
+		FROM <<filepath>>
+		WITH (
+			FIRSTROW = 2,
+			FIELDTERMINATOR = ',',
+			TABLOCK
+		);
+
+	TRUNCATE TABLE bronze.crm_sales_details; 
+		BULK INSERT bronze.crm_sales_details
+		FROM <<filepath>>
+		WITH (
+			FIRSTROW = 2,
+			FIELDTERMINATOR = ',',
+			TABLOCK
+		);
+
+	TRUNCATE TABLE bronze.erp_cust_az12; 
+		BULK INSERT bronze.erp_cust_az12
+		FROM <<filepath>>
+		WITH (
+			FIRSTROW = 2,
+			FIELDTERMINATOR = ',',
+			TABLOCK
+		);
+
+	TRUNCATE TABLE bronze.erp_loc_a101; 
+		BULK INSERT bronze.erp_loc_a101
+		FROM <<filepath>>
+		WITH (
+			FIRSTROW = 2,
+			FIELDTERMINATOR = ',',
+			TABLOCK
+		);
+
+	TRUNCATE TABLE bronze.erp_px_cat_g1v2; 
+		BULK INSERT bronze.erp_px_cat_g1v2
+		FROM <<filepath>>
+		WITH (
+			FIRSTROW = 2,
+			FIELDTERMINATOR = ',',
+			TABLOCK
+		);
+END
+
+--and then to run it:
+
+EXEC bronze.load_bronze
+
+\\\\
+
+in POSTGRES we'd do some different setup:
+
+CREATE OR REPLACE PROCEDURE bronze.load_bronze()
+LANGUAGE plpgsql
+AS $$
+BEGIN    
+    TRUNCATE TABLE bronze.crm_cust_info; 
+    COPY bronze.crm_cust_info
+    FROM '/absolute/path/to/crm_cust_info.csv'
+    WITH (FORMAT csv, HEADER true, DELIMITER ',');
+  
+    TRUNCATE TABLE bronze.crm_prod_info; 
+    COPY bronze.crm_prod_info
+    FROM '/absolute/path/to/crm_prod_info.csv'
+    WITH (FORMAT csv, HEADER true, DELIMITER ',');
+
+    TRUNCATE TABLE bronze.crm_sales_details; 
+    COPY bronze.crm_sales_details
+    FROM '/absolute/path/to/crm_sales_details.csv'
+    WITH (FORMAT csv, HEADER true, DELIMITER ',');
+
+    TRUNCATE TABLE bronze.erp_cust_az12; 
+    COPY bronze.erp_cust_az12
+    FROM '/absolute/path/to/erp_cust_az12.csv'
+    WITH (FORMAT csv, HEADER true, DELIMITER ',');
+
+    TRUNCATE TABLE bronze.erp_loc_a101; 
+    COPY bronze.erp_loc_a101
+    FROM '/absolute/path/to/erp_loc_a101.csv'
+    WITH (FORMAT csv, HEADER true, DELIMITER ',');
+
+    TRUNCATE TABLE bronze.erp_px_cat_g1v2; 
+    COPY bronze.erp_px_cat_g1v2
+    FROM '/absolute/path/to/erp_px_cat_g1v2.csv'
+    WITH (FORMAT csv, HEADER true, DELIMITER ',');
+END;
+$$;
+
+what's different?
+CREATE OR REPLACE: Postgres uses REPLACE instead of SQL Server's ALTER syntax for procedures.
+
+$$ (Dollar Quoting): Postgres requires dollar signs to wrap the body of the procedure so it knows where the code blocks start and finish.
+
+COPY vs BULK INSERT:HEADER true replaces FIRSTROW = 2 by telling Postgres to skip the first row because it contains column names.
+
+DELIMITER ',' replaces FIELDTERMINATOR = ','.
+
+No TABLOCK needed: Postgres handles table locking automatically during a TRUNCATE and a bulk COPY operation; it inherently optimizes these writes.
+
+PLEASE NOTE: The native COPY command runs directly on the Postgres server. The <filepath> must be an absolute local path on the database server machine, and the database user system account must have permission to read those files.
+
+ALSO NOTE: the filepaths are handled as string literals and so must be in single quotes. 
