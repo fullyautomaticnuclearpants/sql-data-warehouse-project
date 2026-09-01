@@ -181,16 +181,35 @@ since we may want to call the above numerous times in a week or however often, m
 
 CREATE OR ALTER PROCEDURE bronze.load_bronze AS
 BEGIN
-	TRUNCATE TABLE bronze.crm_cust_info; 
-	BULK INSERT bronze.crm_cust_info
-	FROM <<filepath>>
-	WITH (
-		FIRSTROW = 2,
-		FIELDTERMINATOR = ',',
-		TABLOCK
-	);
+	DECLARE @start_time DATETIME, @end_time DATETIME
+	BEGIN TRY
+	PRINT '====================';
+	PRINT 'loading bronze layer';
+	PRINT '====================';
 
+	PRINT '---------------------';
+	PRINT 'Loading CRM tables';
+	PRINT '---------------------';
+
+	SET @start_time = GETDATE();
+	PRINT '>>Truncating table bronze.crm_cust_info';
+	TRUNCATE TABLE bronze.crm_cust_info; 
+	PRINT '>>Inserting into bronze.crm_cust_info;
+		BULK INSERT bronze.crm_cust_info
+		FROM <<filepath>>
+		WITH (
+			FIRSTROW = 2,
+			FIELDTERMINATOR = ',',
+			TABLOCK
+		);
+		SET @end_time = GETDATE();
+		PRINT '>> Load Duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR) + ' seconds';
+		PRINT '-----------------'
+
+	SET @start_time = GETDATE();
+	PRINT '>>Truncating table bronze.crm_prod_info';
 	TRUNCATE TABLE bronze.crm_prod_info; 
+	PRINT '>>Inserting into bronze.crm_prod_info'; 
 		BULK INSERT bronze.crm_prod_info
 		FROM <<filepath>>
 		WITH (
@@ -198,8 +217,13 @@ BEGIN
 			FIELDTERMINATOR = ',',
 			TABLOCK
 		);
+		SET @end_time = GETDATE();
+		PRINT '>> Load Duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR) + ' seconds';
+		PRINT '-----------------'
 
+	PRINT '>>Truncating table bronze.crm_sales_details';
 	TRUNCATE TABLE bronze.crm_sales_details; 
+	PRINT '>>Inserting into bronze.crm_sales_details'; 
 		BULK INSERT bronze.crm_sales_details
 		FROM <<filepath>>
 		WITH (
@@ -208,7 +232,12 @@ BEGIN
 			TABLOCK
 		);
 
+	PRINT '---------------------';
+	PRINT 'Loading ERP tables';
+	PRINT '---------------------';
+	PRINT '>>Truncating table bronze.erp_cust_az12';
 	TRUNCATE TABLE bronze.erp_cust_az12; 
+	PRINT '>>Inserting into bronze.erp_cust_az12'; 
 		BULK INSERT bronze.erp_cust_az12
 		FROM <<filepath>>
 		WITH (
@@ -217,7 +246,9 @@ BEGIN
 			TABLOCK
 		);
 
+	PRINT '>>Truncating table bronze.erp_loc_a101';
 	TRUNCATE TABLE bronze.erp_loc_a101; 
+	PRINT '>>Inserting into bronze.erp_loc_a101';
 		BULK INSERT bronze.erp_loc_a101
 		FROM <<filepath>>
 		WITH (
@@ -226,7 +257,9 @@ BEGIN
 			TABLOCK
 		);
 
+	PRINT '>>Truncating table bronze.erp_px_cat_g1v2';
 	TRUNCATE TABLE bronze.erp_px_cat_g1v2; 
+	PRINT '>>Inserting into bronze.erp_px_cat_g1v2';
 		BULK INSERT bronze.erp_px_cat_g1v2
 		FROM <<filepath>>
 		WITH (
@@ -234,14 +267,26 @@ BEGIN
 			FIELDTERMINATOR = ',',
 			TABLOCK
 		);
+	END TRY
+	BEGIN CATCH
+		PRINT '====================';
+		PRINT 'ERROR OCCURRED WHILE LOADING BRONZE LAYER';
+		PRINT 'ERROR MESSAGE' + ERROR_MESSAGE();
+		PRINT 'ERROR NUMBER' + CAST (ERROR_NUMBER() AS NVARCHAR);
+		PRINT 'ERROR MESSAGE + CAST (ERROR_STATE() AS NVARCHAR);
+		PRINT '====================';
+	END CATCH
 END
 
 --and then to run it:
 
 EXEC bronze.load_bronze
 
-\\\\
+--stored procedures in SQL Server are found in the "programabilty" folder in your DB filepath
 
+===========================
+\\\\ POSTGRES section needs update
+===========================
 in POSTGRES we'd do some different setup:
 
 CREATE OR REPLACE PROCEDURE bronze.load_bronze()
@@ -293,4 +338,7 @@ No TABLOCK needed: Postgres handles table locking automatically during a TRUNCAT
 
 PLEASE NOTE: The native COPY command runs directly on the Postgres server. The <filepath> must be an absolute local path on the database server machine, and the database user system account must have permission to read those files.
 
-ALSO NOTE: the filepaths are handled as string literals and so must be in single quotes. 
+ALSO NOTE: the filepaths are handled as string literals and so must be in single quotes.
+
+Stored Procedures can be found in the "functions" folder associated with the db in TablePlus 
+
